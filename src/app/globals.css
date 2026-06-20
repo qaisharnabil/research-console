@@ -1,26 +1,218 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+@theme {
+  --color-bg: #0D0F12;
+  --color-surface: #16181C;
+  --color-line: rgba(236, 233, 227, 0.10);
+  --color-ink: #ECE9E3;
+  --color-ink-dim: rgba(236, 233, 227, 0.52);
+
+  --color-ch-cyan: #5FC9E8;
+  --color-ch-amber: #E8A23D;
+  --color-ch-violet: #B98EE8;
+
+  --font-display: var(--font-space-grotesk), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, monospace;
+
+  --animate-pulse-dot: pulse-dot 1.8s ease-in-out infinite;
+  --animate-signal-trace: signal-trace 28s linear infinite;
+  --animate-fade-in: fade-in 600ms ease-out both;
+  --animate-reveal-up: reveal-up 620ms ease-out both;
+  --animate-marquee-x: marquee-x 50s linear infinite;
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+@keyframes pulse-dot {
+  0%, 100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+  50% {
+    transform: scale(2.2);
+    opacity: 0;
   }
 }
 
+@keyframes signal-trace {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes reveal-up {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes marquee-x {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+@keyframes scanline-drift {
+  0% {
+    top: -2%;
+    opacity: 0;
+  }
+  8% {
+    opacity: 1;
+  }
+  92% {
+    opacity: 1;
+  }
+  100% {
+    top: 102%;
+    opacity: 0;
+  }
+}
+
+/* Subtle grid + drifting scanline behind the hero. */
+.grid-bg {
+  background-image:
+    linear-gradient(to right, rgba(236, 233, 227, 0.05) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(236, 233, 227, 0.05) 1px, transparent 1px);
+  background-size: 56px 56px;
+  background-position: center center;
+  mask-image: radial-gradient(ellipse 70% 80% at 50% 50%, black 30%, transparent 80%);
+  -webkit-mask-image: radial-gradient(ellipse 70% 80% at 50% 50%, black 30%, transparent 80%);
+}
+
+.scanline {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background: linear-gradient(
+    to right,
+    transparent,
+    rgba(232, 162, 61, 0.55) 50%,
+    transparent
+  );
+  filter: blur(0.5px);
+  animation: scanline-drift 9s linear infinite;
+}
+
+/* Status chip hover glow — channel color injected via --chip-glow inline. */
+.status-chip {
+  transition: box-shadow 220ms ease, border-color 220ms ease;
+}
+.status-chip:hover {
+  box-shadow: 0 0 22px -4px var(--chip-glow, transparent);
+}
+
+/* Sticky TOC link — active highlight injected via --toc-color. */
+.toc-link {
+  transition: color 180ms ease, border-color 180ms ease;
+  border-left: 1px solid transparent;
+}
+.toc-link[data-active="true"] {
+  color: var(--toc-color, var(--color-ink));
+  border-left-color: var(--toc-color, var(--color-ink));
+}
+
+/* Instrument panel — channel color injected via --panel-edge / --panel-glow-soft. */
+.instrument-panel {
+  border-color: var(--panel-edge, var(--color-line));
+  transition: box-shadow 260ms ease, border-color 260ms ease, transform 260ms ease;
+}
+.instrument-panel:hover {
+  border-color: var(--panel-edge-hover, var(--panel-edge));
+  box-shadow:
+    0 0 0 1px var(--panel-edge-hover, transparent),
+    0 14px 56px -16px var(--panel-glow-soft, transparent);
+}
+
+:root {
+  color-scheme: dark;
+}
+
+html,
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background-color: var(--color-bg);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+body {
+  font-feature-settings: "ss01", "cv11";
+  /* Body forms its own stacking context so the noise pseudo (z-index:-1)
+     stays above html's bg and below body's content. */
+  isolation: isolate;
+  position: relative;
+}
+
+/* Subtle film-grain overlay — SVG fractal noise inlined as a data URL.
+   Pointer-events: none, very low opacity, mix-blend overlay so it just
+   nudges luminance without recoloring anything. */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  opacity: 0.045;
+  mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' seed='5' stitchTiles='stitch'/><feColorMatrix values='1 0 0 0 0  1 0 0 0 0  1 0 0 0 0  0 0 0 0 1'/></filter><rect width='100%25' height='100%25' filter='url(%23n)'/></svg>");
+  background-size: 220px 220px;
+}
+
+::selection {
+  background-color: rgba(232, 162, 61, 0.35);
+  color: var(--color-ink);
+}
+
+/* Numeric/data readouts default to mono, tabular figures, slightly tighter. */
+.font-mono,
+.mono {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+}
+
+.font-display {
+  font-family: var(--font-display);
+  letter-spacing: -0.02em;
+}
+
+/* Reusable surface card */
+.panel {
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-line);
+  border-radius: 0.75rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
 }
